@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Jannes superfart – Formel 1 Julrace</title>
+<style>
+:root{color-scheme:dark;--gold:#ffd45c;--red:#ff3b4e;--ice:#b8f5ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061526;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff}
+body{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#1d5670 0,#0b263e 55%,#061321 100%)}
+#game{position:relative;width:min(100vw,1100px);height:min(100dvh,760px);overflow:hidden;background:#0b2940;box-shadow:0 0 70px #000b}
+canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none}
+.hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.panel{background:#071827d9;border:1px solid #ffffff35;border-radius:14px;padding:8px 12px;box-shadow:0 4px 18px #0005;backdrop-filter:blur(5px)}
+.logo{font-weight:1000;font-style:italic;letter-spacing:.5px;color:var(--gold);font-size:clamp(15px,3vw,23px);text-shadow:2px 3px #8a1b29}
+.stats{display:flex;gap:8px}.stat{text-align:center;min-width:64px}.stat b{display:block;font-size:clamp(17px,3vw,24px);line-height:1.05}.stat small{font-size:10px;letter-spacing:1px;color:#b9d8e6}
+#boost{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);border:3px solid #fff9;border-radius:999px;padding:14px 26px;min-height:62px;background:linear-gradient(180deg,#ffdf65,#ff7c21);color:#4b1800;font-weight:1000;font-size:17px;letter-spacing:1px;box-shadow:0 0 25px #ff9b25aa;touch-action:none;-webkit-user-select:none;user-select:none}
+#boost:active{transform:translateX(-50%) scale(.96)}
+.mobile{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:12px;right:12px;display:none;justify-content:space-between;pointer-events:none}
+.mobile button{pointer-events:auto;width:clamp(76px,20vw,92px);height:clamp(70px,17vw,84px);border:2px solid #ffffffaa;border-radius:20px;background:linear-gradient(180deg,#17415eF2,#071827F2);color:white;font-size:34px;font-weight:1000;touch-action:none;box-shadow:0 5px 18px #0008;-webkit-user-select:none;user-select:none}
+#hint{position:absolute;top:82px;left:50%;transform:translateX(-50%);font-size:12px;color:#e5faff;background:#071827a8;padding:6px 12px;border-radius:20px;white-space:nowrap;pointer-events:none}
+#toast{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:#04101bc9;padding:24px}
+#toast .message{max-width:680px;background:linear-gradient(145deg,#163d51,#081a2b);border:2px solid #ffdc72;border-radius:24px;padding:28px 24px;box-shadow:0 0 55px #ffca4c55}
+#toast h1{font-size:clamp(28px,6vw,54px);line-height:1.05;margin:0 0 12px;color:#ffe27a;text-shadow:3px 4px #a32637}
+#toast p{font-size:clamp(15px,2.5vw,20px);margin:8px 0 20px}
+#again{border:0;border-radius:999px;background:#ffdc65;color:#321b00;padding:13px 24px;font-weight:1000;font-size:16px}
+@media(max-width:800px), (pointer:coarse){
+ #game{width:100vw;height:100vh;height:100dvh}
+ .mobile{display:flex}
+ .hud{top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;gap:4px}
+ .panel{padding:7px 8px}
+ .stats{gap:4px}
+ .stat{min-width:44px}
+ #boost{bottom:calc(17px + env(safe-area-inset-bottom));min-width:148px;min-height:70px;padding:12px 16px;font-size:14px;z-index:2}
+ #hint{top:calc(76px + env(safe-area-inset-top));font-size:10px;max-width:94vw;white-space:normal;text-align:center}
+}
+@media(max-width:390px){
+ .logo{font-size:14px}
+ .panel small{font-size:9px}
+ .stat{min-width:38px}
+ .mobile{left:8px;right:8px}
+ .mobile button{width:70px;height:70px}
+ #boost{min-width:132px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="c" aria-label="Jannes superfart racingspel"></canvas>
+<div class="hud">
+ <div class="panel"><div class="logo">🏎️ JANNES SUPERFART 🎄</div><small style="color:#c8e8f4">JAN PEDERS SOLO-JULGRAND PRIX</small></div>
+ <div class="stats">
+  <div class="panel stat"><b id="place">1/5</b><small>POSITION</small></div>
+  <div class="panel stat"><b id="speed">0</b><small>KM/H</small></div>
+  <div class="panel stat"><b id="progress">0%</b><small>LOPP</small></div>
+ </div>
+</div>
+<div id="hint">⬅ ➡ / A D = STYR · HÅLL IN SUPERBOOST = TURBO!</div>
+<button id="boost">⚡ SUPERBOOST ⚡</button>
+<div class="mobile">
+ <button id="left" aria-label="Styr vänster">◀</button><button id="right" aria-label="Styr höger">▶</button>
+</div>
+<div id="toast"><div class="message"><h1 id="endTitle">GOD JUL!</h1><p id="endText"></p><button id="again">KÖR IGEN 🏁</button></div></div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=900,H=650,dpr=1,player,ais,items,particles,snow,progress,finished,won,boosting,boostFuel,shake,last=0,world=0;
+const raceLength=6200, laneX=[-.72,-.36,0,.36,.72], colors=['#ff354b','#22d5ff','#ffe05c','#a78bfa','#56e38c'];
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,180));resize();
+function reset(){progress=0;world=0;finished=false;won=false;boostFuel=100;boosting=false;shake=0;player={x:0,v:0,spd:0,hit:0};ais=[];items=[];particles=[];snow=Array.from({length:110},()=>({x:Math.random()*W,y:Math.random()*H,z:.4+Math.random()*1.5}));$('toast').style.display='none'}
+reset();
+const keys={};addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function holdButton(id,key){
+ const el=$(id);
+ const release=()=>{keys[key]=false;el.style.filter=''};
+ el.addEventListener('contextmenu',e=>e.preventDefault());
+ el.addEventListener('pointerdown',e=>{
+  e.preventDefault();keys[key]=true;el.style.filter='brightness(1.25)';
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+ });
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,release));
+}
+holdButton('left','arrowleft');holdButton('right','arrowright');holdButton('boost','boost');
+$('again').onclick=reset;
+function rnd(a,b){return a+Math.random()*(b-a)}
+function road(){return W*.39}
+function sx(x){return W/2+x*road()}
+function car(x,y,color,scale=1,isPlayer=false){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ // mjuk skugga
+ ctx.fillStyle='#06101b99';ctx.beginPath();ctx.ellipse(0,12,34,48,0,0,Math.PI*2);ctx.fill();
+ // breda slicks med glans
+ for(const wx of [-25,25])for(const wy of [-25,25]){
+   let g=ctx.createLinearGradient(wx-7,0,wx+8,0);g.addColorStop(0,'#05080c');g.addColorStop(.45,'#343c43');g.addColorStop(1,'#080b10');
+   ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(wx-7,wy-12,14,25,5);ctx.fill();
+   ctx.strokeStyle='#65717a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(wx-4,wy-8);ctx.lineTo(wx+4,wy-8);ctx.moveTo(wx-4,wy+7);ctx.lineTo(wx+4,wy+7);ctx.stroke();
+   ctx.fillStyle='#aeb8bf';ctx.fillRect(wx-5,wy-2,10,3);
+ }
+ // aerodynamisk kaross med lackerad gradient
+ let paint=ctx.createLinearGradient(-28,-35,28,30);paint.addColorStop(0,'#ffffff');paint.addColorStop(.16,color);paint.addColorStop(.58,color);paint.addColorStop(1,'#501b2a');
+ ctx.fillStyle=paint;ctx.beginPath();ctx.moveTo(-12,-43);ctx.quadraticCurveTo(0,-48,12,-43);ctx.lineTo(17,-18);ctx.lineTo(29,13);ctx.quadraticCurveTo(34,24,26,32);ctx.lineTo(-26,32);ctx.quadraticCurveTo(-34,24,-29,13);ctx.lineTo(-17,-18);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#ffffffaa';ctx.lineWidth=1.5;ctx.stroke();
+ // front and rear wings
+ ctx.fillStyle='#171f29';ctx.beginPath();ctx.moveTo(-35,27);ctx.lineTo(35,27);ctx.lineTo(31,35);ctx.lineTo(-31,35);ctx.closePath();ctx.fill();
+ ctx.fillStyle=color;ctx.fillRect(-34,-37,68,6);ctx.fillStyle='#e9f8ff';ctx.fillRect(-31,-35,62,2);
+ ctx.fillStyle='#101923';ctx.fillRect(-32,-46,64,5);ctx.fillRect(-24,-51,48,5);
+ // cockpit and halo
+ ctx.fillStyle='#091522';ctx.beginPath();ctx.ellipse(0,-13,12,18,0,0,Math.PI*2);ctx.fill();
+ let glass=ctx.createLinearGradient(-8,-27,8,-2);glass.addColorStop(0,'#d7fbff');glass.addColorStop(.45,'#4ba8c7');glass.addColorStop(1,'#102b46');
+ ctx.fillStyle=glass;ctx.beginPath();ctx.ellipse(0,-15,8,11,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#d9faff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,-15,12,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+ // backspeglar och små aerodynamiska fenor
+ ctx.fillStyle='#151f29';ctx.beginPath();ctx.roundRect(-20,-26,7,5,2);ctx.roundRect(13,-26,7,5,2);ctx.fill();
+ ctx.fillStyle='#dcecf2';ctx.fillRect(-18,-25,3,2);ctx.fillRect(15,-25,3,2);
+ ctx.fillStyle='#202a34';ctx.beginPath();ctx.moveTo(-17,-5);ctx.lineTo(-23,6);ctx.lineTo(-19,9);ctx.lineTo(-13,-2);ctx.fill();
+ ctx.beginPath();ctx.moveTo(17,-5);ctx.lineTo(23,6);ctx.lineTo(19,9);ctx.lineTo(13,-2);ctx.fill();
+ // racing stripes, nose and lights
+ ctx.fillStyle='#fff4d0';ctx.beginPath();ctx.moveTo(-3,-42);ctx.lineTo(3,-42);ctx.lineTo(5,25);ctx.lineTo(-5,25);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#ffdf69';ctx.fillRect(-23,29,9,3);ctx.fillRect(14,29,9,3);
+ if(isPlayer){
+   ctx.fillStyle='#ffe36a';ctx.font='900 9px system-ui';ctx.textAlign='center';ctx.shadowColor='#000';ctx.shadowBlur=3;ctx.fillText('JAN',0,17);ctx.shadowBlur=0;
+   ctx.fillStyle='#ffdf5b';ctx.beginPath();ctx.arc(0,-40,4,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore()}
+function tree(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#704323';ctx.fillRect(-5,25,10,18);for(let i=0;i<3;i++){ctx.fillStyle=['#08764e','#0a8955','#087048'][i];ctx.beginPath();ctx.moveTo(0,-45+i*22);ctx.lineTo(-28+i*7,12+i*15);ctx.lineTo(28-i*7,12+i*15);ctx.closePath();ctx.fill()}ctx.strokeStyle='#ffcf48';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-16,-4);ctx.quadraticCurveTo(10,4,16,24);ctx.stroke();for(let i=0;i<8;i++){ctx.fillStyle=['#ff465b','#ffe36a','#5ce8ff'][i%3];ctx.beginPath();ctx.arc(Math.sin(i*8)*17,-23+i*8,3,0,7);ctx.fill()}ctx.fillStyle='#ffe36a';ctx.font='20px serif';ctx.textAlign='center';ctx.fillText('★',0,-43);ctx.restore()}
+function drawBackground(dt){let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#082b4a');g.addColorStop(.48,'#3b91ae');g.addColorStop(1,'#d8f6f7');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // hills and pines
+ ctx.fillStyle='#b9e8ef';ctx.beginPath();ctx.moveTo(0,H*.43);for(let x=0;x<=W;x+=45)ctx.lineTo(x,H*.34+Math.sin(x*.014+world*.00025)*30);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ ctx.fillStyle='#efffff';ctx.beginPath();ctx.moveTo(0,H*.49);for(let x=0;x<=W;x+=55)ctx.lineTo(x,H*.43+Math.sin(x*.019+world*.0004)*18);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ for(let i=0;i<14;i++){let x=(i*113-world*.12%(W+120)+W+120)%(W+120)-40,y=H*.25+(i%4)*27;tree(x,y, .55+(i%3)*.13)}
+ snow.forEach(s=>{s.y+=s.z*(35+player.spd*2)*dt/1000;s.x-=s.z*8*dt/1000;if(s.y>H){s.y=-5;s.x=Math.random()*W}ctx.fillStyle='#fff9';ctx.beginPath();ctx.arc(s.x,s.y,s.z*1.3,0,7);ctx.fill()})
+}
+function drawTrack(dt){let cx=W/2,top=H*.08,bottom=H*1.1,r=road();ctx.fillStyle='#536b79';ctx.fillRect(cx-r-13,top,2*r+26,bottom-top);let asphalt=ctx.createLinearGradient(cx-r,0,cx+r,0);asphalt.addColorStop(0,'#172a38');asphalt.addColorStop(.5,'#354653');asphalt.addColorStop(1,'#172a38');ctx.fillStyle=asphalt;ctx.fillRect(cx-r,top,2*r,bottom-top);
+ // diskret asfaltstruktur och breda kantlinjer
+ ctx.fillStyle='#ffffff12';for(let yy=0;yy<H;yy+=34){ctx.fillRect(cx-r+18,yy,2*r-36,1)}
+ ctx.fillStyle='#f7f7f7';ctx.fillRect(cx-r+2,top,5,bottom-top);ctx.fillRect(cx+r-7,top,5,bottom-top);
+ ctx.fillStyle='#e63849';ctx.fillRect(cx-r-8,top,8,bottom-top);ctx.fillRect(cx+r,top,8,bottom-top);
+ // road stripes scrolling
+ for(let y=(world*.9%90)-90;y<H+90;y+=90){ctx.fillStyle='#fff';ctx.fillRect(cx-r-12,y,12,45);ctx.fillRect(cx+r,y,12,45);ctx.fillStyle='#ff4351';ctx.fillRect(cx-r-12,y+45,12,45);ctx.fillRect(cx+r,y+45,12,45)}
+ for(let x=-2;x<=2;x++){if(x===-2||x===2)continue;ctx.fillStyle='#ffffff24';ctx.fillRect(cx+x*r*.48,0,2,H)}
+ // subtil mittlinje som rör sig under bilen
+ for(let yy=(world*1.45%105)-105;yy<H;yy+=105){ctx.fillStyle='#f5fbff75';ctx.fillRect(cx-2,yy,4,44)}
+ // snökanter utanför asfalten
+ ctx.fillStyle='#e9fbff';ctx.fillRect(cx-r-27,top,10,bottom-top);ctx.fillRect(cx+r+17,top,10,bottom-top);
+ ctx.fillStyle='#9dd8e5';ctx.fillRect(cx-r-17,top,4,bottom-top);ctx.fillRect(cx+r+13,top,4,bottom-top);
+ // snövallar, skyddsbarriärer och julupplysta stolpar längs banan
+ for(let y=(world*.8%130)-130;y<H+130;y+=130){
+   for(let side of [-1,1]){
+     const bx=cx+side*(r+19);
+     ctx.fillStyle='#9bb7c2';ctx.fillRect(bx-4,y,8,66);
+     ctx.fillStyle='#e9f8fa';ctx.fillRect(bx-5,y+5,10,7);
+     ctx.fillStyle='#e43e50';ctx.fillRect(bx-5,y+19,10,8);
+     ctx.fillStyle='#e9f8fa';ctx.fillRect(bx-5,y+33,10,7);
+     ctx.fillStyle='#ffe27a';ctx.shadowColor='#ffe27a';ctx.shadowBlur=12;
+     ctx.beginPath();ctx.arc(cx+side*(r+38),y+4,4,0,7);ctx.fill();ctx.shadowBlur=0;
+   }
+ }
+}
+function obstacle(o,y){let x=sx(o.x),size=o.type==='whisky'?22:20;ctx.save();ctx.translate(x,y);if(o.type==='whisky'){ctx.rotate(Math.sin(world*.02+o.seed)*.5);ctx.fillStyle='#8c4a19';ctx.fillRect(-7,-17,14,30);ctx.fillStyle='#f6d46b';ctx.fillRect(-5,-19,10,5);ctx.fillStyle='#fff0c0';ctx.fillRect(-5,-6,10,8);ctx.font='9px sans-serif';ctx.textAlign='center';ctx.fillStyle='#5b2b08';ctx.fillText('JUL',0,1)}else if(o.type==='gift'){ctx.fillStyle=o.color;ctx.fillRect(-14,-13,28,26);ctx.fillStyle='#ffe16b';ctx.fillRect(-3,-13,6,26);ctx.fillRect(-14,-3,28,6);ctx.font='18px serif';ctx.fillText('🎁',0,3)}else if(o.type==='snowman'){ctx.font='31px serif';ctx.textAlign='center';ctx.fillText('☃️',0,9)}else if(o.type==='tyre'){ctx.fillStyle='#151a20';ctx.beginPath();ctx.arc(0,0,17,0,7);ctx.fill();ctx.fillStyle='#71818a';ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.fill()}else{ctx.font='29px serif';ctx.textAlign='center';ctx.fillText('🎄',0,10)}ctx.restore();return {x,y,size}}
+function spawn(){let final=progress>raceLength*.72;let types=final?['whisky','whisky','gift','tyre']:['gift','snowman','tyre','tree'];let type=types[Math.floor(Math.random()*types.length)];items.push({x:rnd(-.82,.82),d:0,type,color:['#e93c53','#268dce','#e6a32c'][Math.floor(Math.random()*3)],seed:Math.random()})}
+function burst(x,y,n=24){for(let i=0;i<n;i++)particles.push({x,y,vx:rnd(-190,190),vy:rnd(-230,80),life:rnd(.5,1.3),c:['#ffdf57','#ff4b65','#62edff','#fff'][i%4]})}
+function finish(){if(finished)return;finished=true;won=true;burst(W/2,H/2,150);$('endTitle').textContent='GOD JUL JAN PEDER! 🎄';$('endText').innerHTML='DU ÄR KUNGEN AV SUPERFART! 🏆<br>Tomten har aldrig sett en sådan omkörning. Skål i julmust!';$('toast').style.display='flex'}
+function update(dt){if(finished)return;let t=dt/16.67;let steer=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);boosting=!!keys.boost&&boostFuel>0;if(boosting)boostFuel=Math.max(0,boostFuel-.42*t);else boostFuel=Math.min(100,boostFuel+.12*t);
+ player.v+=(steer*.11-player.v*.08)*t;player.v=Math.max(-.8,Math.min(.8,player.v));player.x+=player.v*.045*t;player.x=Math.max(-.91,Math.min(.91,player.x));player.spd=boosting?3.9:2.05; if(player.hit>0)player.hit-=t;
+ let pace=player.spd*(player.hit>0?.48:1);progress+=pace*t*2.15;world+=pace*t*7;
+ 
+ if(Math.random()<.018*t)spawn();
+ items.forEach(o=>o.d+=pace*t*(o.type==='whisky'?1.15:1));items=items.filter(o=>o.d<650);
+ for(const o of items){let y=H*.18+o.d/650*H*.78;if(y>H*.63&&y<H*.88&&Math.abs(o.x-player.x)<.12&&player.hit<=0){player.hit=24;shake=12;burst(sx(player.x),H*.78,15);o.d=800}}
+ if(progress>=raceLength)finish();
+ $('speed').textContent=Math.round(210+(boosting?210:0)+Math.abs(player.v)*45);$('progress').textContent=Math.min(100,Math.floor(progress/raceLength*100))+'%';
+ $('place').textContent='1/1';
+ if(boosting&&Math.random()<.9*t)particles.push({x:sx(player.x)+rnd(-12,12),y:H*.8+25,vx:rnd(-35,35),vy:rnd(80,180),life:.35,c:'#6df4ff'});
+ particles.forEach(p=>{p.x+=p.vx*dt/1000;p.y+=p.vy*dt/1000;p.vy+=180*dt/1000;p.life-=dt/1000});particles=particles.filter(p=>p.life>0);
+}
+function render(dt){ctx.save();if(shake>0){ctx.translate(rnd(-shake,shake),rnd(-shake,shake));shake*=.85}drawBackground(dt);drawTrack(dt);
+ // distant finish tree and banner
+ if(progress>raceLength*.78){let k=(progress-raceLength*.78)/(raceLength*.22);let y=H*.1+(1-k)*H*.12;tree(W/2,y,1.1+k*.8);ctx.fillStyle='#ffdf75';ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.fillText('JULGRANPRISET – MÅL!',W/2,y-65)}
+ // AI cars approach in depth
+ 
+ items.forEach(o=>{let y=H*.12+o.d/650*H*.82;if(y<H+40)obstacle(o,y)});
+ // roadside candy canes
+ for(let y=(world*1.2%180)-180;y<H;y+=180){for(let side of [-1,1]){let x=W/2+side*(road()+48);ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+38);ctx.stroke();ctx.strokeStyle='#ef4656';ctx.lineWidth=3;for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(x-3,y+5+j*12);ctx.lineTo(x+3,y+11+j*12);ctx.stroke()}}}
+ if(boosting){ctx.save();ctx.globalAlpha=.7;for(let i=0;i<18;i++){let x=sx(player.x)+rnd(-40,40),y=H*.84+rnd(15,100);ctx.strokeStyle=i%2?'#64efff':'#ffe66d';ctx.lineWidth=rnd(1,4);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rnd(-10,10),y+55);ctx.stroke()}ctx.restore()}
+ if(player.hit>0&&Math.floor(player.hit/4)%2===0){}else car(sx(player.x),H*.82,'#f32945',1.12,true);
+ particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,4,7)});ctx.globalAlpha=1;
+ // filmisk ljussättning och mjuk vinjettering
+ const glow=ctx.createRadialGradient(W/2,H*.48,Math.min(W,H)*.18,W/2,H*.48,Math.max(W,H)*.72);
+ glow.addColorStop(0,'#ffffff00');glow.addColorStop(1,'#06152355');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+ // boost gauge
+ ctx.fillStyle='#071827cc';ctx.fillRect(W/2-65,H-22,130,7);ctx.fillStyle='#ffcf4f';ctx.fillRect(W/2-64,H-21,128*boostFuel/100,5);
+ ctx.restore();
+}
+let prev=performance.now();function loop(now){let dt=Math.min(40,now-prev);prev=now;update(dt);render(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
